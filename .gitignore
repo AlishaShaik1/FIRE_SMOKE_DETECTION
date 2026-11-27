@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+ENV/
+*.pt
+*.onnx
+*.engine
+
+# Environment files
+.env
+.env.*
+*.env
+
+# Node / Frontend
+node_modules/
+dist/
+.DS_Store
+*.local

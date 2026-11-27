@@ -1,0 +1,21 @@
+{
+  "epochs": 100,
+  "batch": 64,
+  "train_seed": 42,
+  "warm_start": false,
+  "class_names": [
+    "smoke",
+    "fire"
+  ],
+  "source_names": [
+    "smoke",
+    "fire"
+  ],
+  "starting_checkpoint": "yolov8s.pt",
+  "images": {
+    "train": 15499,
+    "val": 1722,
+    "test": 4306
+  },
+  "exact_cross_split_hashes": 0
+}

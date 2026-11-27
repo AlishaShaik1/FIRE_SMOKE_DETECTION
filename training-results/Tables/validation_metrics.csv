@@ -1,0 +1,4 @@
+class,precision_pct,recall_pct,ap50_pct,ap50_95_pct
+all,78.44,73.99,79.15,47.37
+fire,73.13,66.72,73.18,39.5
+smoke,83.75,81.26,85.12,55.24

@@ -1,0 +1,4 @@
+split,Non-empty label file,Empty label file,No label file,Total images
+train,8469,7030,0,15499
+val,919,803,0,1722
+test,2301,2005,0,4306

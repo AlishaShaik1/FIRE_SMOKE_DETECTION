@@ -1,0 +1,24 @@
+field,value
+checkpoint_sha256,4ad78e40b13f07b8a2a6abb17f0952315bf69909f80ab39017a61f63bbf829be
+source_metrics_sha256,29b53ace0fcd75d8ff1d27e4b1277df2af8c5fa555687b314df1bcad4026395e
+dataset,D-Fire Kaggle mirror v1
+training_initialization,yolov8s.pt
+training_image_size,640
+training_batch,64
+optimizer,Adam
+training_seed,42
+epochs_completed,71
+selected_epoch_from_csv,51
+peak_validation_precision_epoch,62
+planned_train_images,15499
+planned_validation_images,1722
+planned_test_images,4306
+original_evaluated_test_images,4298
+original_evaluated_test_instances,5176
+original_invalid_test_images_skipped,8
+standard_test_confidence,0.001
+standard_test_nms_iou,0.7
+alternate_test_confidence,0.1
+alternate_test_nms_iou,0.5
+dataset_reference,https://github.com/gaia-solutions-on-demand/DFireDataset
+dataset_paper,https://doi.org/10.1007/s00521-022-07467-z

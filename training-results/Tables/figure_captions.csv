@@ -1,0 +1,10 @@
+figure,caption
+figure_1_test_metrics.png,Standard held-out test performance by class and overall.
+figure_2_validation_history.png,"Validation mAP, precision and recall by epoch; dashed line marks checkpoint selection."
+figure_3_loss_history.png,"Training and validation learning curves for box, classification and distribution focal losses."
+figure_4_validation_test_comparison.png,Validation and held-out test AP under the standard evaluation settings.
+figure_5_dataset_split_composition.png,Staged image counts and label-file status; non-empty files are not necessarily valid annotations.
+figure_6_test_protocol_comparison.png,Same checkpoint and held-out set with different confidence and NMS IoU settings.
+figure_7_train_val_box_loss.png,Epoch-by-epoch training and validation box regression loss.
+table_1_test_metrics.png,Standard held-out test scores for the checkpoint used in FireGuard.
+table_2_validation_epoch_highlights.png,Validation comparison between the selected epoch and the peak-precision epoch.
