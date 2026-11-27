@@ -1,16 +1,17 @@
-# FireGuard — AI-Powered Fire & Smoke Detection System
+# 🔥 FireGuard · Fire & Smoke Detection
 
-FireGuard is a full-stack computer vision application for real-time **fire** and **smoke** detection. Built with a **FastAPI** inference backend, a **YOLOv8s** object detection model, and a **React + Vite** web interface, it supports image analysis, video processing, browser-based live webcam streaming, and dedicated **RTSP CCTV** camera monitoring.
+**YOLOv8s · React · FastAPI · OpenCV · FFmpeg · WebSockets**
+
+FireGuard is a full-stack computer vision system that detects and localizes **fire** and **smoke** across uploaded images, videos, browser webcams, and RTSP CCTV streams. A single trained **YOLOv8s** detector inside a **FastAPI** backend powers all four input modes, paired with a responsive **React + Vite** web interface featuring live WebSocket streaming, background FFmpeg RTSP decoding, and automated triage scoring.
 
 ---
 
-## Key Capabilities
+## Features
 
-- **Image Detection (`POST /api/detect/image`)** — Upload JPEG, PNG, or WebP images (up to 10 MiB / 12 MP) to receive bounding boxes, class labels (`fire`, `smoke`), confidence scores, review priority, and an annotated JPEG preview.
-- **Video Detection (`POST /api/detect/video`)** — Process MP4, MOV, AVI, or WebM clips (up to 50 MiB, 60 s, 3,600 frames) into annotated H.264 MP4 output (max edge 960 px) with frame-level fire and smoke counts in response headers.
-- **Live Browser Camera (`WebSocket /api/detect/live`)** — Stream webcam frames directly from `/live` in a dedicated tab for low-latency frame-by-frame inference, complete with fullscreen mode and automatic stream cleanup.
-- **RTSP CCTV Monitor (`WebSocket /api/detect/cctv`)** — Connect an IP camera or DVR/NVR RTSP stream on `/cctv` using background FFmpeg decoding (`imageio-ffmpeg`), or test the monitor using the built-in laptop demo mode.
-- **Automated Review Priority** — Assigns **No detection**, **Low**, **Medium**, or **High** priority badges based on confidence thresholds and consecutive-frame persistence rules.
+- **Image and video analysis** — Upload photos (`JPEG`, `PNG`, `WebP` up to 10 MiB / 12 MP) or video clips (`MP4`, `MOV`, `AVI`, `WebM` up to 50 MiB, 60 s, 3,600 frames) to get annotated bounding boxes, class labels (`fire`, `smoke`), confidence scores, and H.264 MP4 output (max edge 960 px) with frame-level counts.
+- **Detailed image scan** — Supports an optional `detailed=true` pass that checks overlapping 65% image regions after an initial miss using the same confidence threshold.
+- **Live webcam and CCTV monitoring** — Dedicated fullscreen views at `/live` (browser webcam over WebSocket) and `/cctv` (network RTSP camera decoded via FFmpeg, plus a **Laptop demo** mode) complete with a **LIVE** indicator, camera channel, local timestamp, and session timer without recording streams to disk.
+- **Explainable review priority** — Assigns **No detection**, **Low**, **Medium**, and **High** priority badges with clear explanations. Video and live feeds apply consecutive-frame persistence rules to help operators decide what to review first.
 
 ---
 
@@ -21,9 +22,9 @@ fire_smoke_detection/
 ├── backend/
 │   ├── __init__.py
 │   ├── main.py              # FastAPI app, REST & WebSocket endpoints
-│   ├── detector.py          # YOLOv8 model loader, frame & image inference
-│   ├── video.py             # Video validation, frame loop & MP4 encoding
-│   ├── priority.py          # Review priority scoring (image & sequence rules)
+│   ├── detector.py          # YOLOv8 model loader, single-pass & detailed crop inference
+│   ├── video.py             # Video validation, frame loop & H.264 MP4 encoding
+│   ├── priority.py          # Review priority scoring (image & sequence persistence rules)
 │   ├── cctv.py              # Background RTSP stream decoder via FFmpeg
 │   ├── requirements.txt     # Backend Python dependencies
 │   └── weights/             # Trained model checkpoint directory (best.pt)
@@ -34,7 +35,7 @@ fire_smoke_detection/
 │   └── src/
 │       ├── main.jsx         # React UI (upload, /live, /cctv views)
 │       └── style.css        # White & ember design system, 3D & responsive CSS
-├── trained-models/          # Exported training configs, manifests & metrics
+├── trained-models/          # Exported training configs, split manifest & metrics
 ├── training-notebook/       # Model training & evaluation notebook
 ├── training-results/        # Evaluation figures & summary CSV tables
 ├── run_all.bat              # One-click launcher for backend + frontend
@@ -44,99 +45,110 @@ fire_smoke_detection/
 
 ---
 
-## Model Training & Evaluation
+## Model performance
 
-The detection model is trained from **`yolov8s.pt`** for **100 epochs** (batch size `64`, seed `42`) across two target classes (`smoke`, `fire`) with zero cross-split image overlap (`exact_cross_split_hashes: 0`):
+FireGuard was trained on [D-Fire](https://github.com/gaia-solutions-on-demand/DFireDataset) from `yolov8s.pt` (`640×640`, batch size `64`, Adam optimizer, seed `42`) using **15,499 training images** and **1,722 validation images** with zero cross-split image overlap. Training stopped after **71 epochs**, and the checkpoint from **epoch 51** was selected using validation performance. The final held-out test evaluated **4,298 images** (8 invalid test images skipped from the 4,306-image split).
 
-- **Dataset Split:** `15,499` training images · `1,722` validation images · `4,306` held-out test images
+| Held-out test result | Precision | Recall | AP@50 | AP@50–95 |
+|---|---:|---:|---:|---:|
+| **Overall** | **79.19%** | **72.78%** | **78.02%** | **46.03%** |
+| Fire | 74.28% | 65.95% | 72.02% | 38.88% |
+| Smoke | 84.11% | 79.61% | 84.02% | 53.17% |
 
-### Validation Set Metrics (`1,722` images)
+### Validation set summary (`1,722` images)
 
-| Class | Precision (%) | Recall (%) | mAP@0.5 (%) | mAP@0.5:0.95 (%) |
-| --- | :---: | :---: | :---: | :---: |
-| **All** | 78.44 | 73.99 | 79.15 | 47.37 |
-| **Smoke** | 83.75 | 81.26 | 85.12 | 55.24 |
-| **Fire** | 73.13 | 66.72 | 73.18 | 39.50 |
+| Split / Highlight | Precision | Recall | mAP@50 | mAP@50–95 |
+|---|---:|---:|---:|---:|
+| Validation overall (`best.pt`) | 78.44% | 73.99% | 79.15% | 47.37% |
+| Validation — Smoke | 83.75% | 81.26% | 85.12% | 55.24% |
+| Validation — Fire | 73.13% | 66.72% | 73.18% | 39.50% |
 
-### Held-Out Test Set Metrics (`4,306` images)
+### Training highlight · Peak validation precision at epoch 62
 
-| Class | Precision (%) | Recall (%) | mAP@0.5 (%) | mAP@0.5:0.95 (%) |
-| --- | :---: | :---: | :---: | :---: |
-| **All** | 79.19 | 72.78 | 78.02 | 46.03 |
-| **Smoke** | 84.11 | 79.61 | 84.02 | 53.17 |
-| **Fire** | 74.28 | 65.95 | 72.02 | 38.88 |
+| Precision | Recall | mAP@50 | mAP@50–95 |
+|---:|---:|---:|---:|
+| **80.63%** | 71.70% | 78.34% | 47.06% |
 
-Additional charts and tables are stored in `training-results/Figures/` and `training-results/Tables/`.
+The epoch 62 row is a validation result. The held-out table reports the performance of the `best.pt` checkpoint used in the app.
+
+### Comparison with the earlier model run
+
+| Run | Test images evaluated | mAP@50 | mAP@50–95 |
+|---|---:|---:|---:|
+| Earlier FireGuard YOLOv8s run | 4,306 | 72.28% | 40.69% |
+| **Final FireGuard YOLOv8s run** | **4,298** | **78.02%** | **46.03%** |
+
+The final run’s reported scores were **5.74 percentage points higher in mAP@50** and **5.34 points higher in mAP@50–95**. The evaluated image sets differed slightly, so this is a comparison of reported runs. Fire remains the harder class, with **65.95% recall** compared with **79.61% for smoke**.
 
 ---
 
-## Review Priority Rules
+## Review priority rules
 
-Every detection result includes a **Review Priority** (`No detection`, `Low`, `Medium`, or `High`) with an accompanying reason to help operators triage alerts (this summarizes visual detections and does not measure physical fire severity):
+Each result displays **No detection**, **Low**, **Medium**, or **High** alongside a concise explanation. This badge summarizes visual detections to assist triage and does not measure physical fire severity.
 
-- **Images:** **Low** for detections below `65%` confidence; **Medium** at `65%` confidence or above.
-- **Videos:** Reports the highest priority reached across the clip. **Medium** requires at least `3` consecutive frames of the same class spanning `>= 0.25s`. **High** requires at least `3` consecutive frames of the same class at `>= 65%` confidence spanning `>= 0.75s`. Isolated or brief detections are marked **Low**.
-- **Live Camera / CCTV:** Applies the same consecutive-frame sequence rules over a rolling `2`-second window and resets when the stream stops or reconnects.
+- **Images:** **Low** for any detection below `65%` confidence; **Medium** at `65%` confidence or above.
+- **Videos:** Reports the highest priority reached anywhere in the clip. **Medium** requires at least `3` consecutive frames of the same class spanning `>= 0.25s`. **High** requires at least `3` consecutive frames of the same class at `>= 65%` confidence spanning `>= 0.75s`. Isolated or brief detections are **Low**.
+- **Live camera & CCTV:** Applies the same sequence persistence rules over a rolling `2`-second window and resets when the stream stops or reconnects.
 
-The image and live WebSocket payloads include `review_priority: { level, reason }`, while video responses expose `X-Review-Priority` and `X-Review-Reason` headers.
+The image and WebSocket responses include `review_priority: { level, reason }`, while video responses expose `X-Review-Priority` and `X-Review-Reason` headers.
 
 ---
 
-## Setup & Running Locally (Windows)
+## Run locally on Windows
 
 ### Prerequisites
 - **Python 3.11**
 - **Node.js 20.19+ / 22.12+ / 24+**
-- Trained model weights placed at `backend/weights/best.pt` *(the server can start without weights and will report setup status until `best.pt` is available)*
 
-### Option A: One-Click Launcher
-Double-click **`run_all.bat`** in the project root to launch both the FastAPI backend (`127.0.0.1:8000`) and the React/Vite frontend (`127.0.0.1:5173`) in separate terminal windows.
-
-### Option B: Manual Terminal Setup
-
-#### 1. Start the Backend (FastAPI)
-Open PowerShell in `fire_smoke_detection/`:
+From the repository root (`fire_smoke_detection/`), install the dependencies:
 
 ```powershell
 py -3.11 -m venv backend\.venv
 .\backend\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
-.\backend\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000 --ws-max-size 1048576 --reload
+npm --prefix frontend ci
 ```
 
-- Backend API Docs (Swagger): [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
+*(If PowerShell execution policy blocks `npm.ps1`, use `npm.cmd --prefix frontend ci`.)*
 
-#### 2. Start the Frontend (React + Vite)
-In a second terminal:
+### Quick Start
+1. Place the trained `best.pt` checkpoint at `backend/weights/best.pt` *(the backend can start without weights and returns a setup message until `best.pt` is available)*.
+2. Run **`run_all.bat`** and open [FireGuard](http://127.0.0.1:5173).
+3. To demo CCTV detection, choose **Open CCTV monitor → Laptop demo → Start demo**.
+4. To use an RTSP camera or recorder, set `FIRE_CCTV_URL` before starting the backend, then choose **RTSP camera → Connect CCTV**.
 
-```powershell
-cd frontend
-npm ci
-npm run dev
-```
+### Manual Terminal Launch & Production Build
 
-*(If PowerShell blocks `npm.ps1`, use `npm.cmd ci` and `npm.cmd run dev`.)*
+- **Backend (FastAPI on port `8000`):**
+  ```powershell
+  .\backend\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000 --ws-max-size 1048576 --reload
+  ```
+  API docs (Swagger): [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
 
-- Web Application: [http://127.0.0.1:5173](http://127.0.0.1:5173)
+- **Frontend (React + Vite on port `5173`):**
+  ```powershell
+  cd frontend
+  npm.cmd run dev
+  ```
 
-#### Production Build
-```powershell
-cd frontend
-npm run build     # Outputs static bundle to frontend/dist
-npm run preview   # Previews the production build on port 5173 with API proxy
-```
-For production hosting, serve `/`, `/live`, and `/cctv` via `frontend/dist/index.html` and reverse-proxy `/api` (including WebSocket upgrades) to the FastAPI server.
+- **Production build:**
+  ```powershell
+  cd frontend
+  npm.cmd run build     # Outputs static bundle to frontend/dist
+  npm.cmd run preview   # Previews build on port 5173 with local API proxy
+  ```
+  For deployment, configure your web server to route `/`, `/live`, and `/cctv` to `frontend/dist/index.html` and reverse-proxy `/api` (with WebSocket upgrades) to FastAPI.
 
 ---
 
 ## API Reference
 
-All detection endpoints accept an optional `confidence` query parameter (default: `0.25`). Each detected object returns `{ label, confidence, box }` where `box` is `[left, top, right, bottom]` in pixel coordinates.
+All detection modes accept an optional `confidence` query parameter (default: `0.25`). Each detected object returns `{ label, confidence, box }` with pixel coordinates `[left, top, right, bottom]`.
 
 | Endpoint | Method / Protocol | Description |
 | --- | --- | --- |
-| `/api/status` | `GET` | Reports model readiness and whether `best.pt` is available |
-| `/api/cctv/status` | `GET` | Reports whether an RTSP CCTV stream URL is configured |
-| `/api/detect/image` | `POST` (`multipart/form-data`) | Accepts `file`; returns `width`, `height`, `detections`, `review_priority`, and `annotated_image` (JPEG data URL) |
+| `/api/status` | `GET` | Reports model readiness and whether `best.pt` is loaded/available |
+| `/api/cctv/status` | `GET` | Reports whether `FIRE_CCTV_URL` is configured |
+| `/api/detect/image` | `POST` (`multipart/form-data`) | Accepts `file` and optional `detailed` (`bool`); returns `width`, `height`, `detections`, `review_priority`, and `annotated_image` (JPEG data URL) |
 | `/api/detect/video` | `POST` (`multipart/form-data`) | Accepts `file` (one upload at a time); returns annotated MP4 with `X-Frames-Processed`, `X-Fire-Frames`, `X-Smoke-Frames`, `X-Review-Priority`, and `X-Review-Reason` headers |
 | `/api/detect/live` | `WebSocket` | Receives binary JPEG frames (`<= 1 MiB`) and replies with `{ type: "detection", ... }` or `{ type: "error", detail }` |
 | `/api/detect/cctv` | `WebSocket` | Streams annotated frames from the configured RTSP camera feed |
@@ -145,16 +157,12 @@ All detection endpoints accept an optional `confidence` query parameter (default
 
 ## CCTV Monitor & Environment Variables
 
-Select **Open CCTV monitor** in the UI to open `/cctv` in a new tab. You can test immediately using **Laptop demo → Start demo** (browser webcam) or connect a network IP camera/DVR via RTSP.
-
-To configure an RTSP camera, set `FIRE_CCTV_URL` in the backend terminal before starting Uvicorn (keep credentials out of source control and browser inputs):
+To connect a real IP camera or DVR/NVR, set `FIRE_CCTV_URL` in the same PowerShell terminal before starting FastAPI (keep complete camera URLs and credentials out of source control and browser inputs):
 
 ```powershell
 $env:FIRE_CCTV_URL = "rtsp://192.168.1.20:554/your-channel-path"
 .\backend\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000 --ws-max-size 1048576
 ```
-
-### Supported Environment Variables
 
 | Variable | Description | Default |
 | --- | --- | --- |
@@ -162,3 +170,13 @@ $env:FIRE_CCTV_URL = "rtsp://192.168.1.20:554/your-channel-path"
 | `FIRE_DEVICE` | Inference device (`cpu` or CUDA device index such as `0`) | Auto |
 | `FIRE_FRONTEND_ORIGINS` | Comma-separated list of allowed CORS origins | `http://127.0.0.1:5173`, `http://localhost:5173` |
 | `FIRE_CCTV_URL` | `rtsp://` or `rtsps://` stream URL for the CCTV monitor | Unset |
+
+---
+
+## Verification and results
+
+Real-model inference was verified for image uploads, video uploads, and live frames over WebSocket. The CCTV workflow was tested end to end with a local RTSP stream.
+
+- [Training notebook](training-notebook/)
+- [Evaluation tables](training-results/Tables/)
+- [Figures and learning curves](training-results/Figures/)
