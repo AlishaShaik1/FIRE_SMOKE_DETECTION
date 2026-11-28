@@ -834,6 +834,7 @@ function Live({ cctv = false }) {
 }
 
 const page = location.pathname.replace(/\/$/, "");
+
 createRoot(document.getElementById("root")).render(
   page === "/cctv" ? <Live cctv /> : page === "/live" ? <Live /> : <Workspace />,
 );
