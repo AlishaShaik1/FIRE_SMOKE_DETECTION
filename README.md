@@ -8,7 +8,7 @@ FireGuard is a full-stack computer vision system that detects and localizes **fi
 
 ## Features
 
-- **Image and video analysis** — Upload photos (`JPEG`, `PNG`, `WebP` up to 10 MiB / 12 MP) or video clips (`MP4`, `MOV`, `AVI`, `WebM` up to 50 MiB, 60 s, 3,600 frames) to get annotated bounding boxes, class labels (`fire`, `smoke`), confidence scores, and H.264 MP4 output (max edge 960 px) with frame-level counts.
+- **Image and video analysis** — Upload photos (`JPEG`, `PNG`, `WebP` up to 10 MiB ) or video clips (`MP4`, `MOV`, `AVI`, `WebM` up to 50 MiB, 60 s, 3,600 frames) to get annotated bounding boxes, class labels (`fire`, `smoke`), confidence scores, and H.264 MP4 output (max edge 960 px) with frame-level counts.
 - **Detailed image scan** — Supports an optional `detailed=true` pass that checks overlapping 65% image regions after an initial miss using the same confidence threshold.
 - **Live webcam and CCTV monitoring** — Dedicated fullscreen views at `/live` (browser webcam over WebSocket) and `/cctv` (network RTSP camera decoded via FFmpeg, plus a **Laptop demo** mode) complete with a **LIVE** indicator, camera channel, local timestamp, and session timer without recording streams to disk.
 - **Explainable review priority** — Assigns **No detection**, **Low**, **Medium**, and **High** priority badges with clear explanations. Video and live feeds apply consecutive-frame persistence rules to help operators decide what to review first.
