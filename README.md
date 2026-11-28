@@ -57,14 +57,6 @@ The model was trained using **YOLOv8s** (`640×640`, batch size `64`, Adam optim
 | Validation — Smoke | 83.75% | 81.26% | 85.12% | 55.24% |
 | Validation — Fire | 73.13% | 66.72% | 73.18% | 39.50% |
 
-#### Training Highlight · Peak Validation Precision at Epoch 62
-
-| Precision | Recall | mAP@50 | mAP@50–95 |
-|---:|---:|---:|---:|
-| **80.63%** | 71.70% | 78.34% | 47.06% |
-
-The epoch 62 row is a validation result. The held-out table reports the performance of the `best.pt` checkpoint used in the app.
-
 ### Comparison with the Earlier Model Run
 
 | Run | Test images evaluated | mAP@50 | mAP@50–95 |
