@@ -32,6 +32,13 @@ The model was trained using **YOLOv8s** (`640×640`, batch size `64`, Adam optim
   <img src="results/Figures/figure_2_validation_history.png" alt="Validation Precision, Recall, and mAP History" width="48%" />
 </p>
 
+### Validation Batch Samples (Labels vs. Predictions)
+
+<p align="center">
+  <img src="results/Figures/val_batch_labels.jpg" alt="Validation Batch Ground-Truth Labels" width="48%" />
+  <img src="results/Figures/val_batch_pred.jpg" alt="Validation Batch Model Predictions" width="48%" />
+</p>
+
 #### Held-Out Test Performance (`4,298` images)
 
 | Held-out test result | Precision | Recall | AP@50 | AP@50–95 |
