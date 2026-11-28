@@ -608,6 +608,7 @@ function Live({ cctv = false }) {
           30000,
         );
       }
+      let frameRetries = 0;
       function send() {
         if (current !== generation.current || ws.readyState !== WebSocket.OPEN)
           return;
@@ -617,9 +618,15 @@ function Live({ cctv = false }) {
         }
         const { videoWidth, videoHeight } = video.current;
         if (!videoWidth || !videoHeight) {
-          fail("The camera hasn’t provided a video frame. Start it again to retry.");
+          if (frameRetries < 20) {
+            frameRetries++;
+            timer.current = setTimeout(send, 150);
+          } else {
+            fail("The camera hasn’t provided a video frame. Start it again to retry.");
+          }
           return;
         }
+        frameRetries = 0;
         const scale = Math.min(1, 960 / videoWidth);
         canvas.width = Math.round(videoWidth * scale);
         canvas.height = Math.round(videoHeight * scale);
@@ -645,7 +652,7 @@ function Live({ cctv = false }) {
       }
       watchdog.current = setTimeout(
         () => fail("Cannot connect to the detection server."),
-        15000,
+        45000,
       );
       ws.onopen = () => {
         clearTimeout(watchdog.current);

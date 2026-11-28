@@ -9,6 +9,7 @@ ENV/
 *.pt
 !backend/weights/best.pt
 *.onnx
+!backend/weights/best.onnx
 *.engine
 
 # Environment files

@@ -1,6 +1,7 @@
 import asyncio
 import logging
 import os
+import re
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Lock
@@ -25,9 +26,12 @@ CAMERA_LIMIT = 1024 * 1024
 VIDEO_LIMIT = 50 * 1024 * 1024
 UPLOAD_CHUNK = 1024 * 1024
 app = FastAPI(title="Fire and Smoke Detection")
+default_weights = Path(__file__).parent / "weights" / "best.onnx"
+if not default_weights.is_file():
+    default_weights = Path(__file__).parent / "weights" / "best.pt"
 detector = Detector(
-    Path(os.getenv("FIRE_MODEL_PATH", Path(__file__).parent / "weights" / "best.pt")),
-    os.getenv("FIRE_DEVICE"),
+    Path(os.getenv("FIRE_MODEL_PATH") or default_weights),
+    os.getenv("FIRE_DEVICE") or None,
 )
 video_slot = Lock()
 cctv_slot = Lock()
@@ -38,6 +42,18 @@ origins = {
     if item.strip()
 }
 origin_regex = os.getenv("FIRE_FRONTEND_ORIGIN_REGEX", "").strip() or None
+origin_pattern = re.compile(origin_regex) if origin_regex else None
+
+
+def is_allowed_origin(origin: str | None) -> bool:
+    if not origin:
+        return True
+    normalized = origin.strip().rstrip("/")
+    if normalized in origins:
+        return True
+    return bool(origin_pattern and origin_pattern.fullmatch(normalized))
+
+
 app.add_middleware(
     CORSMiddleware, allow_origins=sorted(origins), allow_origin_regex=origin_regex,
     allow_methods=["GET", "POST"],
@@ -51,7 +67,7 @@ app.add_middleware(
 
 @app.get("/api/status")
 def status():
-    return {"weights_available": detector.weights.is_file()}
+    return {"weights_available": detector.available()}
 
 
 @app.get("/api/cctv/status")
@@ -147,8 +163,7 @@ async def camera_detection(
     socket: WebSocket,
     confidence: Annotated[float, Query(gt=0, lt=1)] = 0.25,
 ):
-    origin = socket.headers.get("origin")
-    if origin and origin not in origins:
+    if not is_allowed_origin(socket.headers.get("origin")):
         await socket.close(code=1008)
         return
     await socket.accept()
@@ -192,12 +207,11 @@ async def cctv_detection(
     socket: WebSocket,
     confidence: Annotated[float, Query(gt=0, lt=1)] = 0.25,
 ):
-    origin = socket.headers.get("origin")
-    if origin and origin not in origins:
+    if not is_allowed_origin(socket.headers.get("origin")):
         await socket.close(code=1008)
         return
     await socket.accept()
-    if cctv_url is None or not detector.weights.is_file():
+    if cctv_url is None or not detector.available():
         detail = (
             "The CCTV stream is not configured. Set FIRE_CCTV_URL on the backend."
             if cctv_url is None else "Model weights are missing. Place your trained best.pt in backend/weights."
