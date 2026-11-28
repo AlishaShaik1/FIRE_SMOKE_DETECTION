@@ -16,6 +16,7 @@ import {
   Radio,
   Cctv,
 } from "lucide-react";
+import { Analytics } from "@vercel/analytics/react";
 import "./style.css";
 
 const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
@@ -814,5 +815,8 @@ function Live({ cctv = false }) {
 
 const page = location.pathname.replace(/\/$/, "");
 createRoot(document.getElementById("root")).render(
-  page === "/cctv" ? <Live cctv /> : page === "/live" ? <Live /> : <Workspace />,
+  <>
+    {page === "/cctv" ? <Live cctv /> : page === "/live" ? <Live /> : <Workspace />}
+    <Analytics />
+  </>,
 );
