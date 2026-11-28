@@ -1,0 +1,42 @@
+# Vercel Web Analytics Installation Report
+
+## Summary
+Successfully installed and configured Vercel Web Analytics for the FireGuard React + Vite project following the latest official documentation from https://vercel.com/docs/analytics/quickstart.
+
+## Changes Made
+
+### 1. Package Installation
+- Installed `@vercel/analytics` v2.0.1 using npm
+- Updated `package.json` with the new dependency
+- Updated `package-lock.json` to reflect the new package and its dependencies (19 packages added)
+
+### 2. Code Configuration
+Modified `frontend/src/main.jsx`:
+- Added import statement: `import { Analytics } from "@vercel/analytics/react";`
+- Wrapped the root render call with a React Fragment to include the `<Analytics />` component
+- The Analytics component is now rendered alongside the main application component (Workspace, Live, or CCTV)
+
+### Implementation Details
+Following the official Vercel documentation for React/Vite projects, the Analytics component was added to the application's root render method. This ensures analytics tracking is active across all routes:
+- `/` - Main workspace (Workspace component)
+- `/live` - Live camera detection (Live component)
+- `/cctv` - CCTV monitoring (Live component with cctv prop)
+
+The implementation preserves all existing functionality and routing logic while adding the analytics capability.
+
+## Verification
+- ✅ Build completed successfully with no errors
+- ✅ No linting errors (project has no linter configured)
+- ✅ All dependencies properly installed and locked
+- ✅ Build output is correctly gitignored (dist/ directory)
+
+## Next Steps
+To activate analytics tracking:
+1. Deploy the application to Vercel
+2. Enable Web Analytics in the Vercel dashboard under the Analytics section
+3. Analytics will automatically start tracking page views and visitor data once deployed
+
+## Files Modified
+- `frontend/package.json` - Added @vercel/analytics dependency
+- `frontend/package-lock.json` - Updated with new package dependencies
+- `frontend/src/main.jsx` - Added Analytics component import and render
