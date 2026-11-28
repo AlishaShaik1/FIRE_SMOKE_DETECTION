@@ -33,12 +33,14 @@ video_slot = Lock()
 cctv_slot = Lock()
 cctv_url = configured_stream(os.getenv("FIRE_CCTV_URL", ""))
 origins = {
-    item.strip()
+    item.strip().rstrip("/")
     for item in os.getenv("FIRE_FRONTEND_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",")
     if item.strip()
 }
+origin_regex = os.getenv("FIRE_FRONTEND_ORIGIN_REGEX", "").strip() or None
 app.add_middleware(
-    CORSMiddleware, allow_origins=sorted(origins), allow_methods=["GET", "POST"],
+    CORSMiddleware, allow_origins=sorted(origins), allow_origin_regex=origin_regex,
+    allow_methods=["GET", "POST"],
     allow_headers=["Content-Type"],
     expose_headers=[
         "X-Frames-Processed", "X-Fire-Frames", "X-Smoke-Frames",
