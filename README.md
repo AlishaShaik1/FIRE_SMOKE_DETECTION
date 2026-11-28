@@ -2,16 +2,77 @@
 
 **YOLOv8s · React · FastAPI · OpenCV · FFmpeg · WebSockets**
 
-FireGuard is a full-stack computer vision system that detects and localizes **fire** and **smoke** across uploaded images, videos, browser webcams, and RTSP CCTV streams. A single trained **YOLOv8s** detector inside a **FastAPI** backend powers all four input modes, paired with a responsive **React + Vite** web interface featuring live WebSocket streaming, background FFmpeg RTSP decoding, and automated triage scoring.
+FireGuard is a full-stack AI computer vision system that detects and localizes **fire** and **smoke** in uploaded images, videos, live browser webcam feeds, and RTSP CCTV streams. A single trained **YOLOv8s** detector inside a **FastAPI** backend powers all four input modes, paired with a responsive **React + Vite** web interface featuring live WebSocket streaming, background FFmpeg RTSP decoding, and explainable review priority badges.
 
 ---
 
 ## Features
 
-- **Image and video analysis** — Upload photos (`JPEG`, `PNG`, `WebP` up to 10 MiB ) or video clips (`MP4`, `MOV`, `AVI`, `WebM` up to 50 MiB, 60 s, 3,600 frames) to get annotated bounding boxes, class labels (`fire`, `smoke`), confidence scores, and H.264 MP4 output (max edge 960 px) with frame-level counts.
+- **Image and video analysis** — Upload photos (`JPEG`, `PNG`, `WebP` up to 10 MiB) or video clips (`MP4`, `MOV`, `AVI`, `WebM` up to 50 MiB, 60 s, 3,600 frames) to receive annotated bounding boxes, class labels (`fire`, `smoke`), confidence scores, and H.264 MP4 output (max edge 960 px) with frame-level counts.
 - **Detailed image scan** — Supports an optional `detailed=true` pass that checks overlapping 65% image regions after an initial miss using the same confidence threshold.
 - **Live webcam and CCTV monitoring** — Dedicated fullscreen views at `/live` (browser webcam over WebSocket) and `/cctv` (network RTSP camera decoded via FFmpeg, plus a **Laptop demo** mode) complete with a **LIVE** indicator, camera channel, local timestamp, and session timer without recording streams to disk.
-- **Explainable review priority** — Assigns **No detection**, **Low**, **Medium**, and **High** priority badges with clear explanations. Video and live feeds apply consecutive-frame persistence rules to help operators decide what to review first.
+- **Explainable review priority** — Assigns **No detection**, **Low**, **Medium**, and **High** priority badges with clear explanations. Video and live feeds apply detection persistence across frames to help operators decide what to review first.
+
+---
+
+## Training Summary
+
+The model was trained using **YOLOv8s** (`640×640`, batch size `64`, Adam optimizer, seed `42`) on the [D-Fire](https://github.com/gaia-solutions-on-demand/DFireDataset) dataset using **15,499 training images** and **1,722 validation images** with zero cross-split overlap. Training stopped early after **71 epochs** due to no improvement over **20 epochs** (`patience=20`), with the best checkpoint selected at **Epoch 51** and peak validation precision observed at **Epoch 62**. The final held-out test evaluated **4,298 images** (8 invalid test images skipped from the 4,306-image split).
+
+### Training Graph
+
+<p align="center">
+  <img src="results/Figures/training_results.png" alt="YOLOv8s Training and Validation Curves" width="90%" />
+</p>
+
+### Final Validation & Test Results
+
+<p align="center">
+  <img src="results/Figures/figure_1_test_metrics.png" alt="Held-out Test Accuracy and Performance by Class" width="48%" />
+  <img src="results/Figures/figure_2_validation_history.png" alt="Validation Precision, Recall, and mAP History" width="48%" />
+</p>
+
+<p align="center">
+  <img src="results/Figures/figure_3_loss_history.png" alt="Training and Validation Loss Curves" width="48%" />
+  <img src="results/Figures/figure_4_validation_test_comparison.png" alt="Validation vs Held-Out Test Average Precision" width="48%" />
+</p>
+
+<p align="center">
+  <img src="results/Figures/table_1_test_metrics.png" alt="Standard Held-Out Test Results Summary Table" width="75%" />
+</p>
+
+#### Held-Out Test Performance (`4,298` images)
+
+| Held-out test result | Precision | Recall | AP@50 | AP@50–95 |
+|---|---:|---:|---:|---:|
+| **Overall** | **79.19%** | **72.78%** | **78.02%** | **46.03%** |
+| Fire | 74.28% | 65.95% | 72.02% | 38.88% |
+| Smoke | 84.11% | 79.61% | 84.02% | 53.17% |
+
+#### Validation Set Summary (`1,722` images)
+
+| Split / Highlight | Precision | Recall | mAP@50 | mAP@50–95 |
+|---|---:|---:|---:|---:|
+| Validation overall (`best.pt`, Epoch 51) | 78.44% | 73.99% | 79.15% | 47.37% |
+| Validation — Smoke | 83.75% | 81.26% | 85.12% | 55.24% |
+| Validation — Fire | 73.13% | 66.72% | 73.18% | 39.50% |
+
+#### Training Highlight · Peak Validation Precision at Epoch 62
+
+| Precision | Recall | mAP@50 | mAP@50–95 |
+|---:|---:|---:|---:|
+| **80.63%** | 71.70% | 78.34% | 47.06% |
+
+The epoch 62 row is a validation result. The held-out table reports the performance of the `best.pt` checkpoint used in the app.
+
+### Comparison with the Earlier Model Run
+
+| Run | Test images evaluated | mAP@50 | mAP@50–95 |
+|---|---:|---:|---:|
+| Earlier FireGuard YOLOv8s run | 4,306 | 72.28% | 40.69% |
+| **Final FireGuard YOLOv8s run** | **4,298** | **78.02%** | **46.03%** |
+
+The final run’s reported scores were **5.74 percentage points higher in mAP@50** and **5.34 points higher in mAP@50–95**. The evaluated image sets differed slightly, so this is a comparison of reported runs. Fire remains the harder class, with **65.95% recall** compared with **79.61% for smoke**.
 
 ---
 
@@ -37,7 +98,7 @@ fire_smoke_detection/
 │       └── style.css        # White & ember design system, 3D & responsive CSS
 ├── trained-models/          # Exported training configs, split manifest & metrics
 ├── training-notebook/       # Model training & evaluation notebook
-├── training-results/        # Evaluation figures & summary CSV tables
+├── results/                 # Evaluation figures, learning curves & summary CSV tables
 ├── run_all.bat              # One-click launcher for backend + frontend
 ├── run_backend.bat          # Backend launcher (port 8000)
 └── run_frontend.bat         # Frontend launcher (port 5173)
@@ -45,44 +106,7 @@ fire_smoke_detection/
 
 ---
 
-## Model performance
-
-FireGuard was trained on [D-Fire](https://github.com/gaia-solutions-on-demand/DFireDataset) from `yolov8s.pt` (`640×640`, batch size `64`, Adam optimizer, seed `42`) using **15,499 training images** and **1,722 validation images** with zero cross-split image overlap. Training stopped after **71 epochs**, and the checkpoint from **epoch 51** was selected using validation performance. The final held-out test evaluated **4,298 images** (8 invalid test images skipped from the 4,306-image split).
-
-| Held-out test result | Precision | Recall | AP@50 | AP@50–95 |
-|---|---:|---:|---:|---:|
-| **Overall** | **79.19%** | **72.78%** | **78.02%** | **46.03%** |
-| Fire | 74.28% | 65.95% | 72.02% | 38.88% |
-| Smoke | 84.11% | 79.61% | 84.02% | 53.17% |
-
-### Validation set summary (`1,722` images)
-
-| Split / Highlight | Precision | Recall | mAP@50 | mAP@50–95 |
-|---|---:|---:|---:|---:|
-| Validation overall (`best.pt`) | 78.44% | 73.99% | 79.15% | 47.37% |
-| Validation — Smoke | 83.75% | 81.26% | 85.12% | 55.24% |
-| Validation — Fire | 73.13% | 66.72% | 73.18% | 39.50% |
-
-### Training highlight · Peak validation precision at epoch 62
-
-| Precision | Recall | mAP@50 | mAP@50–95 |
-|---:|---:|---:|---:|
-| **80.63%** | 71.70% | 78.34% | 47.06% |
-
-The epoch 62 row is a validation result. The held-out table reports the performance of the `best.pt` checkpoint used in the app.
-
-### Comparison with the earlier model run
-
-| Run | Test images evaluated | mAP@50 | mAP@50–95 |
-|---|---:|---:|---:|
-| Earlier FireGuard YOLOv8s run | 4,306 | 72.28% | 40.69% |
-| **Final FireGuard YOLOv8s run** | **4,298** | **78.02%** | **46.03%** |
-
-The final run’s reported scores were **5.74 percentage points higher in mAP@50** and **5.34 points higher in mAP@50–95**. The evaluated image sets differed slightly, so this is a comparison of reported runs. Fire remains the harder class, with **65.95% recall** compared with **79.61% for smoke**.
-
----
-
-## Review priority rules
+## Review Priority Rules
 
 Each result displays **No detection**, **Low**, **Medium**, or **High** alongside a concise explanation. This badge summarizes visual detections to assist triage and does not measure physical fire severity.
 
@@ -94,7 +118,7 @@ The image and WebSocket responses include `review_priority: { level, reason }`, 
 
 ---
 
-## Run locally on Windows
+## Run Locally on Windows
 
 ### Prerequisites
 - **Python 3.11**
@@ -178,5 +202,5 @@ $env:FIRE_CCTV_URL = "rtsp://192.168.1.20:554/your-channel-path"
 Real-model inference was verified for image uploads, video uploads, and live frames over WebSocket. The CCTV workflow was tested end to end with a local RTSP stream.
 
 - [Training notebook](training-notebook/)
-- [Evaluation tables](training-results/Tables/)
-- [Figures and learning curves](training-results/Figures/)
+- [Evaluation tables](results/Tables/)
+- [Figures and learning curves](results/Figures/)
