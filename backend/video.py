@@ -37,7 +37,8 @@ def detect_video(detector: Detector, source: Path, output: Path, confidence: flo
 
 
 def analyze_video(
-    detector: Detector, source: Path, output: Path, confidence: float, stream: bool = False,
+    detector: Detector, source: Path, output: Path, confidence: float,
+    stream: bool = False, preview_frames: bool = True,
 ) -> Iterator[dict]:
     deadline = monotonic() + PROCESSING_TIMEOUT
     intermediate = output.with_name("annotated-intermediate.mp4")
@@ -46,7 +47,8 @@ def analyze_video(
     frames = 0
     detected_frames = {"fire": 0, "smoke": 0}
     priority = SequencePriority()
-    next_preview = 0.0
+    next_update = 0.0
+    update_interval = PREVIEW_INTERVAL if preview_frames else 1.0
     try:
         if not capture.isOpened():
             raise InvalidVideo("The video could not be opened.")
@@ -84,14 +86,15 @@ def analyze_video(
             for label in {detection["label"] for detection in detections}:
                 detected_frames[label] += 1
             now = monotonic()
-            if stream and now >= next_preview:
-                success, jpeg = cv2.imencode(".jpg", annotated, [cv2.IMWRITE_JPEG_QUALITY, 75])
-                if success:
-                    yield {
-                        "type": "preview", "frames": frames, "total": total,
-                        "image": "data:image/jpeg;base64," + base64.b64encode(jpeg).decode("ascii"),
-                    }
-                next_preview = now + PREVIEW_INTERVAL
+            if stream and now >= next_update:
+                event = {"type": "progress", "frames": frames, "total": total}
+                if preview_frames:
+                    success, jpeg = cv2.imencode(".jpg", annotated, [cv2.IMWRITE_JPEG_QUALITY, 75])
+                    if success:
+                        event["type"] = "preview"
+                        event["image"] = "data:image/jpeg;base64," + base64.b64encode(jpeg).decode("ascii")
+                yield event
+                next_update = now + update_interval
     finally:
         capture.release()
         if writer is not None:

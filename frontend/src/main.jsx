@@ -76,6 +76,12 @@ const priorityLabels = {
   high: "High",
 };
 
+const videoModes = {
+  fast: { label: "Fast · 2×", help: "Plays the annotated video at double speed when analysis finishes." },
+  normal: { label: "Normal · 1×", help: "Plays the annotated video at its original speed when analysis finishes." },
+  live: { label: "Live preview", help: "Shows annotated frames as they’re processed, then shows the finished video." },
+};
+
 function ReviewPriority({ priority, peak = false }) {
   if (!priority || !Object.hasOwn(priorityLabels, priority.level)) return null;
 
@@ -98,13 +104,21 @@ function UploadPanel({ kind }) {
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState("");
   const [result, setResult] = useState(null);
+  const [videoMode, setVideoMode] = useState("live");
   const [videoProgress, setVideoProgress] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [dragging, setDragging] = useState(false);
   const input = useRef();
+  const videoPlayer = useRef(null);
   const request = useRef(null);
   const resultUrl = useRef("");
+  const playbackRate = videoMode === "fast" ? 2 : 1;
+  useEffect(() => {
+    if (!video || !result || !videoPlayer.current) return;
+    videoPlayer.current.defaultPlaybackRate = playbackRate;
+    videoPlayer.current.playbackRate = playbackRate;
+  }, [video, result, playbackRate]);
   useEffect(
     () => () => {
       request.current?.abort();
@@ -162,12 +176,15 @@ function UploadPanel({ kind }) {
   async function detect(detailed) {
     const controller = new AbortController();
     request.current = controller;
+    if (video) videoPlayer.current?.pause();
     setBusy(true);
     setError("");
     const body = new FormData();
     body.append("file", file);
     try {
-      const options = video ? "?stream=true" : detailed ? "?detailed=true" : "";
+      const options = video
+        ? "?stream=true&preview_frames=" + (videoMode === "live")
+        : detailed ? "?detailed=true" : "";
       const endpoint = apiUrl("/api/detect/" + kind + options);
       const response = await fetch(endpoint, {
         method: "POST",
@@ -200,7 +217,7 @@ function UploadPanel({ kind }) {
     }
   }
   const offerDetailedScan = !video && result && !result.detailed && result.detections.length === 0;
-  const livePreview = video && busy ? videoProgress?.image : null;
+  const livePreview = video && busy && videoMode === "live" ? videoProgress?.image : null;
   const source = result
     ? video
       ? result.url
@@ -251,9 +268,19 @@ function UploadPanel({ kind }) {
             ) : video ? (
               <video
                 key={source}
+                ref={videoPlayer}
                 src={source}
-                controls
+                aria-label={result ? "Annotated video" : "Uploaded video preview"}
+                controls={!busy}
                 playsInline
+                muted={Boolean(result)}
+                autoPlay={Boolean(result && !busy && videoMode !== "live")}
+                onLoadedMetadata={(event) => {
+                  if (result) {
+                    event.currentTarget.defaultPlaybackRate = playbackRate;
+                    event.currentTarget.playbackRate = playbackRate;
+                  }
+                }}
                 onError={() =>
                   setError(
                     result
@@ -317,7 +344,9 @@ function UploadPanel({ kind }) {
               ? "Preparing the finished video…"
               : livePreview
                 ? "Live analysis"
-                : "Uploading and waiting for the first frame…"}
+                : videoProgress?.type === "progress"
+                  ? "Analyzing video…"
+                  : "Uploading and starting analysis…"}
           </span>
           {videoProgress?.frames && videoProgress.type !== "encoding" && (
             <span>Frame {videoProgress.frames}{videoProgress.total ? " / " + videoProgress.total : ""}</span>
@@ -342,6 +371,24 @@ function UploadPanel({ kind }) {
           <button onClick={() => input.current.click()}>Change file</button>
         )}
       </div>
+      {video && (
+        <fieldset className="video-modes" disabled={busy}>
+          <legend>Detection mode</legend>
+          <div className="video-mode-buttons">
+            {Object.entries(videoModes).map(([mode, { label }]) => (
+              <button
+                key={mode}
+                type="button"
+                aria-pressed={videoMode === mode}
+                onClick={() => setVideoMode(mode)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <p>{videoModes[videoMode].help}</p>
+        </fieldset>
+      )}
       {error && (
         <p className="error" role="alert">
           <AlertCircle size={16} />

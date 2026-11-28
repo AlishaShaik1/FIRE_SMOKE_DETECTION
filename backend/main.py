@@ -117,12 +117,14 @@ async def save_video(file: UploadFile, directory: Path) -> Path:
     return source
 
 
-def video_stream(source: Path, output: Path, confidence: float):
+def video_stream(source: Path, output: Path, confidence: float, preview_frames: bool):
     def line(event):
         return json.dumps(event, separators=(",", ":")) + "\n"
 
     try:
-        with closing(analyze_video(detector, source, output, confidence, stream=True)) as events:
+        with closing(analyze_video(
+            detector, source, output, confidence, stream=True, preview_frames=preview_frames,
+        )) as events:
             for event in events:
                 if "type" in event:
                     yield line(event)
@@ -171,6 +173,7 @@ async def video_detection(
     file: Annotated[UploadFile, File()],
     confidence: Annotated[float, Query(gt=0, lt=1)] = 0.25,
     stream: bool = False,
+    preview_frames: bool = True,
 ):
     if not video_slot.acquire(blocking=False):
         raise HTTPException(429, "Another video is being processed. Try again shortly.")
@@ -183,7 +186,7 @@ async def video_detection(
         source = await save_video(file, directory)
         output = directory / "annotated.mp4"
         if stream:
-            response = VideoPreviewResponse(video_stream(source, output, confidence), temporary)
+            response = VideoPreviewResponse(video_stream(source, output, confidence, preview_frames), temporary)
             streaming = True
             return response
         result = await run_in_threadpool(detect_video, detector, source, output, confidence)

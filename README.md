@@ -12,7 +12,7 @@ FireGuard is a full-stack AI computer vision system that detects and localizes *
 
 ## Features
 
-- **Image and video analysis** — Upload photos (`JPEG`, `PNG`, `WebP` up to 10 MiB) or video clips (`MP4`, `MOV`, `AVI`, `WebM` up to 50 MiB, 60 s, 3,600 frames) to see fire and smoke boxes and confidence scores. Video shows annotated frames as they are processed after upload, then provides a seekable H.264 MP4 (max edge 960 px) and frame counts.
+- **Image and video analysis** — Upload photos (`JPEG`, `PNG`, `WebP` up to 10 MiB) or video clips (`MP4`, `MOV`, `AVI`, `WebM` up to 50 MiB, 60 s, 3,600 frames) to see fire and smoke boxes and confidence scores. Choose **Normal · 1×** or **Fast · 2×** for smooth playback after processing, or **Live preview** for annotated frames while the clip is analyzed. All three modes provide the finished seekable H.264 MP4 (max edge 960 px) and frame counts. Switch between playback speeds without repeating analysis.
 - **Detailed image scan** — Supports an optional `detailed=true` pass that checks overlapping 65% image regions after an initial miss using the same confidence threshold.
 - **Live webcam and CCTV monitoring** — Dedicated fullscreen views at `/live` (browser webcam over WebSocket) and `/cctv` (network RTSP camera decoded via FFmpeg, plus a **Laptop demo** mode) complete with a **LIVE** indicator, camera channel, local timestamp, and session timer without recording streams to disk.
 - **Explainable review priority** — Assigns **No detection**, **Low**, **Medium**, and **High** priority badges with clear explanations. Video and live feeds apply detection persistence across frames to help operators decide what to review first.
@@ -179,7 +179,7 @@ All detection modes accept an optional `confidence` query parameter (default: `0
 | `/api/cctv/status` | `GET` | Reports whether `FIRE_CCTV_URL` is configured |
 | `/api/detect/image` | `POST` (`multipart/form-data`) | Accepts `file` and optional `detailed` (`bool`); returns `width`, `height`, `detections`, `review_priority`, and `annotated_image` (JPEG data URL) |
 | `/api/detect/video` | `POST` (`multipart/form-data`) | Accepts `file` (one upload at a time); returns annotated MP4 with `X-Frames-Processed`, `X-Fire-Frames`, `X-Smoke-Frames`, `X-Review-Priority`, and `X-Review-Reason` headers |
-| `/api/detect/video?stream=true` | `POST` (`multipart/form-data`) | Streams annotated JPEG previews and frame progress as JSON lines, followed by the encoded MP4 and final counts |
+| `/api/detect/video?stream=true` | `POST` (`multipart/form-data`) | Streams frame progress and annotated JPEG previews as JSON lines, followed by the encoded MP4 and final counts. Set `preview_frames=false` to skip JPEG previews during processing. |
 | `/api/detect/live` | `WebSocket` | Receives binary JPEG frames (`<= 1 MiB`) and replies with `{ type: "detection", ... }` or `{ type: "error", detail }` |
 | `/api/detect/cctv` | `WebSocket` | Streams annotated frames from the configured RTSP camera feed |
 

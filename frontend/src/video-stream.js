@@ -16,6 +16,7 @@ export async function readVideoStream(response, onProgress) {
         pending = pending.slice(newline + 1);
         const event = JSON.parse(line);
         switch (event.type) {
+          case "progress":
           case "preview":
           case "encoding":
             onProgress(event);

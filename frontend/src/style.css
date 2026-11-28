@@ -356,6 +356,51 @@ h2 {
   color: #ad3f22;
   font-size: inherit;
 }
+.video-modes {
+  min-width: 0;
+  margin: 0 0 14px;
+  padding: 0;
+  border: 0;
+}
+.video-modes legend {
+  margin-bottom: 6px;
+  padding: 0;
+  color: #343e4d;
+  font-size: 12px;
+  font-weight: 650;
+}
+.video-mode-buttons {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid #e1e5eb;
+  border-radius: 9px;
+  background: #f4f5f7;
+}
+.video-mode-buttons button {
+  min-height: 36px;
+  padding: 5px 3px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #465263;
+  font-size: 12px;
+  font-weight: 600;
+}
+.video-mode-buttons button[aria-pressed="true"] {
+  background: #303b4d;
+  color: #fff;
+}
+.video-mode-buttons button:hover:not(:disabled):not([aria-pressed="true"]) {
+  background: #e7eaf0;
+}
+.video-modes p {
+  margin: 6px 0 0;
+  color: #535e6d;
+  font-size: 12px;
+  line-height: 1.4;
+}
 .detect-button {
   width: 100%;
   border: 0;
