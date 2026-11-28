@@ -32,15 +32,6 @@ The model was trained using **YOLOv8s** (`640×640`, batch size `64`, Adam optim
   <img src="results/Figures/figure_2_validation_history.png" alt="Validation Precision, Recall, and mAP History" width="48%" />
 </p>
 
-<p align="center">
-  <img src="results/Figures/figure_3_loss_history.png" alt="Training and Validation Loss Curves" width="48%" />
-  <img src="results/Figures/figure_4_validation_test_comparison.png" alt="Validation vs Held-Out Test Average Precision" width="48%" />
-</p>
-
-<p align="center">
-  <img src="results/Figures/table_1_test_metrics.png" alt="Standard Held-Out Test Results Summary Table" width="75%" />
-</p>
-
 #### Held-Out Test Performance (`4,298` images)
 
 | Held-out test result | Precision | Recall | AP@50 | AP@50–95 |
