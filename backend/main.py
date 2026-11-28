@@ -1,23 +1,27 @@
 import asyncio
+import base64
+import json
 import logging
 import os
 import re
+from contextlib import closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Lock
 from time import monotonic
 from typing import Annotated
 
+from anyio import CancelScope
 from fastapi import FastAPI, File, HTTPException, Query, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from starlette.background import BackgroundTask
 
 from .cctv import CameraUnavailable, RtspCamera, configured_stream
 from .detector import Detector, InvalidImage, ModelUnavailable, detect_frame, detect_image, detect_image_with_crops
 from .priority import LIVE_WINDOW, SequencePriority, image_priority
-from .video import InvalidVideo, detect_video, video_format
+from .video import InvalidVideo, analyze_video, detect_video, video_format
 
 
 logger = logging.getLogger(__name__)
@@ -113,20 +117,75 @@ async def save_video(file: UploadFile, directory: Path) -> Path:
     return source
 
 
+def video_stream(source: Path, output: Path, confidence: float):
+    def line(event):
+        return json.dumps(event, separators=(",", ":")) + "\n"
+
+    try:
+        with closing(analyze_video(detector, source, output, confidence, stream=True)) as events:
+            for event in events:
+                if "type" in event:
+                    yield line(event)
+                    continue
+                # Send the final MP4 in bounded pieces after the live JPEG previews.
+                with output.open("rb") as video:
+                    while chunk := video.read(96 * 1024):
+                        yield line({"type": "video", "data": base64.b64encode(chunk).decode("ascii")})
+                yield line({"type": "complete", **event})
+    except (InvalidVideo, ModelUnavailable, TimeoutError) as error:
+        yield line({"type": "error", "detail": str(error)})
+    except Exception:
+        logger.exception("Video stream failed")
+        yield line({"type": "error", "detail": "Video detection failed. Check the backend log."})
+
+
+class VideoPreviewResponse(StreamingResponse):
+    def __init__(self, events, temporary):
+        self.events = events
+        self.temporary = temporary
+        super().__init__(
+            events, media_type="application/x-ndjson",
+            headers={"Cache-Control": "no-store, no-transform", "X-Accel-Buffering": "no"},
+        )
+
+    def cleanup(self):
+        try:
+            self.events.close()
+        finally:
+            try:
+                self.temporary.cleanup()
+            finally:
+                video_slot.release()
+
+    async def __call__(self, scope, receive, send):
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            # Release the decoder, files and slot even when the browser aborts.
+            with CancelScope(shield=True):
+                await run_in_threadpool(self.cleanup)
+
+
 @app.post("/api/detect/video", response_class=FileResponse)
 async def video_detection(
     file: Annotated[UploadFile, File()],
     confidence: Annotated[float, Query(gt=0, lt=1)] = 0.25,
+    stream: bool = False,
 ):
     if not video_slot.acquire(blocking=False):
         raise HTTPException(429, "Another video is being processed. Try again shortly.")
     temporary = None
     response = None
+    streaming = False
     try:
         temporary = TemporaryDirectory(prefix="fire-detection-")
         directory = Path(temporary.name)
         source = await save_video(file, directory)
         output = directory / "annotated.mp4"
+        if stream:
+            response = VideoPreviewResponse(video_stream(source, output, confidence), temporary)
+            streaming = True
+            return response
         result = await run_in_threadpool(detect_video, detector, source, output, confidence)
         response = FileResponse(
             output, media_type="video/mp4", filename="annotated.mp4",
@@ -153,7 +212,8 @@ async def video_detection(
         logger.exception("Video detection failed")
         raise HTTPException(500, "Video detection failed. Check the backend log.") from error
     finally:
-        video_slot.release()
+        if not streaming:
+            video_slot.release()
         if response is None and temporary is not None:
             temporary.cleanup()
 

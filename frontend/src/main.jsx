@@ -16,6 +16,7 @@ import {
   Radio,
   Cctv,
 } from "lucide-react";
+import { readVideoStream } from "./video-stream";
 import "./style.css";
 
 const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
@@ -97,6 +98,7 @@ function UploadPanel({ kind }) {
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState("");
   const [result, setResult] = useState(null);
+  const [videoProgress, setVideoProgress] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [dragging, setDragging] = useState(false);
@@ -120,9 +122,7 @@ function UploadPanel({ kind }) {
     return () => URL.revokeObjectURL(url);
   }, [file]);
   function select(next) {
-    request.current?.abort();
-    request.current = null;
-    setBusy(false);
+    stopAnalysis();
     if (!next) return;
     const extension = next.name.split(".").pop().toLowerCase();
     const formats = video
@@ -146,14 +146,18 @@ function UploadPanel({ kind }) {
     setError("");
   }
   function clear() {
-    request.current?.abort();
-    request.current = null;
+    stopAnalysis();
     setFile(null);
     setResult(null);
     setError("");
-    setBusy(false);
     URL.revokeObjectURL(resultUrl.current);
     resultUrl.current = "";
+  }
+  function stopAnalysis() {
+    request.current?.abort();
+    request.current = null;
+    setBusy(false);
+    setVideoProgress(null);
   }
   async function detect(detailed) {
     const controller = new AbortController();
@@ -163,7 +167,8 @@ function UploadPanel({ kind }) {
     const body = new FormData();
     body.append("file", file);
     try {
-      const endpoint = apiUrl("/api/detect/" + kind + (detailed ? "?detailed=true" : ""));
+      const options = video ? "?stream=true" : detailed ? "?detailed=true" : "";
+      const endpoint = apiUrl("/api/detect/" + kind + options);
       const response = await fetch(endpoint, {
         method: "POST",
         body,
@@ -171,20 +176,14 @@ function UploadPanel({ kind }) {
       });
       if (!response.ok) throw new Error(await errorMessage(response));
       if (video) {
-        const blob = await response.blob();
+        const { blob, ...summary } = await readVideoStream(response, (event) => {
+          if (request.current !== controller) return;
+          setVideoProgress((current) => ({ ...current, ...event }));
+        });
         if (request.current !== controller) return;
         URL.revokeObjectURL(resultUrl.current);
         resultUrl.current = URL.createObjectURL(blob);
-        setResult({
-          url: resultUrl.current,
-          frames: response.headers.get("X-Frames-Processed"),
-          fire: response.headers.get("X-Fire-Frames"),
-          smoke: response.headers.get("X-Smoke-Frames"),
-          review_priority: {
-            level: response.headers.get("X-Review-Priority"),
-            reason: response.headers.get("X-Review-Reason"),
-          },
-        });
+        setResult({ url: resultUrl.current, ...summary });
       } else {
         const data = await response.json();
         if (request.current === controller) setResult({ ...data, detailed });
@@ -195,11 +194,13 @@ function UploadPanel({ kind }) {
     } finally {
       if (request.current === controller) {
         setBusy(false);
+        setVideoProgress(null);
         request.current = null;
       }
     }
   }
   const offerDetailedScan = !video && result && !result.detailed && result.detections.length === 0;
+  const livePreview = video && busy ? videoProgress?.image : null;
   const source = result
     ? video
       ? result.url
@@ -245,7 +246,9 @@ function UploadPanel({ kind }) {
       >
         {source ? (
           <div className="preview-wrap">
-            {video ? (
+            {livePreview ? (
+              <img src={livePreview} alt="Live preview of annotated video frames" />
+            ) : video ? (
               <video
                 key={source}
                 src={source}
@@ -299,18 +302,29 @@ function UploadPanel({ kind }) {
             </small>
           </button>
         )}
-        {busy && (
+        {busy && !video && (
           <div className="processing">
             <LoaderCircle className="spin" size={30} />
             <strong>Analyzing {kind}…</strong>
-            <span>
-              {video
-                ? "Processing frames. This may take a few minutes."
-                : "Looking for fire and smoke."}
-            </span>
+            <span>Looking for fire and smoke.</span>
           </div>
         )}
       </div>
+      {video && busy && (
+        <div className="video-stream-status">
+          <span role="status">
+            {videoProgress?.type === "encoding"
+              ? "Preparing the finished video…"
+              : livePreview
+                ? "Live analysis"
+                : "Uploading and waiting for the first frame…"}
+          </span>
+          {videoProgress?.frames && videoProgress.type !== "encoding" && (
+            <span>Frame {videoProgress.frames}{videoProgress.total ? " / " + videoProgress.total : ""}</span>
+          )}
+          <button type="button" onClick={stopAnalysis}>Cancel analysis</button>
+        </div>
+      )}
       <div className="file-line">
         <span title={file?.name}>
           {file
