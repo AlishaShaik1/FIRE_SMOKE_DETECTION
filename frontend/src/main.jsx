@@ -18,6 +18,17 @@ import {
 } from "lucide-react";
 import "./style.css";
 
+const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
+
+function apiUrl(path) {
+  return API_BASE ? `${API_BASE}${path}` : path;
+}
+
+function wsUrl(path) {
+  const base = API_BASE || location.origin;
+  return base.replace(/^http/, "ws") + path;
+}
+
 function Brand() {
   return (
     <a className="brand" href="/">
@@ -152,7 +163,7 @@ function UploadPanel({ kind }) {
     const body = new FormData();
     body.append("file", file);
     try {
-      const endpoint = "/api/detect/" + kind + (detailed ? "?detailed=true" : "");
+      const endpoint = apiUrl("/api/detect/" + kind + (detailed ? "?detailed=true" : ""));
       const response = await fetch(endpoint, {
         method: "POST",
         body,
@@ -364,7 +375,7 @@ function Workspace() {
   const [status, setStatus] = useState("Connecting to backend");
   useEffect(() => {
     const controller = new AbortController();
-    fetch("/api/status", { signal: controller.signal })
+    fetch(apiUrl("/api/status"), { signal: controller.signal })
       .then((r) => {
         if (!r.ok) throw Error();
         return r.json();
@@ -536,7 +547,7 @@ function Live({ cctv = false }) {
     if (!rtsp) return;
     const controller = new AbortController();
     setRtspStatus("checking");
-    fetch("/api/cctv/status", { signal: controller.signal })
+    fetch(apiUrl("/api/cctv/status"), { signal: controller.signal })
       .then(response => {
         if (!response.ok) throw Error();
         return response.json();
@@ -586,7 +597,7 @@ function Live({ cctv = false }) {
         if (current !== generation.current) return;
       }
       const ws = new WebSocket(
-        location.origin.replace(/^http/, "ws") + (rtsp ? "/api/detect/cctv" : "/api/detect/live"),
+        wsUrl(rtsp ? "/api/detect/cctv" : "/api/detect/live"),
       );
       socket.current = ws;
       const canvas = rtsp ? null : document.createElement("canvas");
