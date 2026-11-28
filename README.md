@@ -59,6 +59,30 @@ The final run’s reported scores were **5.74 percentage points higher in mAP@50
 
 ---
 
+## Model Comparison · YOLOv8s vs. YOLO11m
+
+I trained **YOLO11m** to test whether a larger detector would improve FireGuard’s performance. The experiment reused the saved D-Fire split and the standard test settings so both models could be compared on **4,298 held-out images**.
+
+| Model | Epochs completed | Precision | Recall | mAP@50 | mAP@50–95 | Fire recall |
+|---|---:|---:|---:|---:|---:|---:|
+| **YOLOv8s · deployed** | 71 | **79.19%** | **72.78%** | 78.02% | 46.03% | **65.95%** |
+| YOLO11m · comparison run | 57 | 78.7% | 71.3% | **78.7%** | **46.7%** | 64.1% |
+
+YOLO11m improved both mAP measures by about **0.7 percentage points**, while fire recall fell by about **1.8 points**. I kept **YOLOv8s** in the app because it detected a higher share of labeled fires at the reported operating point. YOLO11m’s results are rounded as shown in the Kaggle log.
+
+### YOLO11m training log excerpts
+
+The metrics below are **validation scores during training**. The table above reports final held-out test scores.
+
+```text
+Epoch 20/57 | 9.5 min | P 71.41% | R 65.14% | mAP50 71.46% | mAP50–95 40.78%
+Epoch 30/57 | 9.7 min | P 75.55% | R 70.38% | mAP50 76.38% | mAP50–95 45.35%
+Epoch 40/57 | 9.5 min | P 77.11% | R 71.85% | mAP50 78.83% | mAP50–95 47.26%
+Epoch 57/57 | 7.1 min | P 77.09% | R 72.51% | mAP50 78.70% | mAP50–95 47.52%
+```
+
+---
+
 ## Project Structure
 
 ```text
