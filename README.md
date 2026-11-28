@@ -4,7 +4,7 @@
 
 FireGuard is a full-stack AI computer vision system that detects and localizes **fire** and **smoke** in uploaded images, videos, live browser webcam feeds, and RTSP CCTV streams. A single trained **YOLOv8s** detector inside a **FastAPI** backend powers all four input modes, paired with a responsive **React + Vite** web interface featuring live WebSocket streaming, background FFmpeg RTSP decoding, and explainable review priority badges.
 
-**Live Demo:** [FireGuard · Fire & Smoke Detection](https://fire-smoke-detection-h9o4wcq2h-alisha-shaiks-projects.vercel.app/)
+**Live Demo:** [FireGuard · Fire & Smoke Detection](https://fire-smoke-detection-two.vercel.app/)
 
 > **Note:** Live camera detection may feel slightly laggy on the hosted link due to Render's free-tier low RAM/CPU limits, whereas running locally or on a higher hosting plan provides smooth performance.
 
